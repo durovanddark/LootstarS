@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LootStar</title>
+<style>
+*{box-sizing:border-box;user-select:none}body{font-family:sans-serif;background:#121420;color:#fff;margin:0;padding:0 0 75px}
+#spl{position:fixed;inset:0;background:#121420;z-index:999;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;letter-spacing:-1px;transition:opacity .4s}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#161826;position:sticky;top:0}
+.pill{background:#25293e;padding:6px 12px;border-radius:20px;font-weight:800;font-size:13px}
+.btn{background:linear-gradient(135deg,#7c69ef,#5b4bc4);border:none;color:#fff;padding:10px 14px;border-radius:14px;font-weight:800;width:100%}
+.pg{display:none;padding:12px}.pg.act{display:block}
+.box{background:#1b1e2e;border-radius:16px;padding:14px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inp{width:100%;background:#121420;border:1px solid #25293e;color:#fff;padding:11px;border-radius:12px;font-size:15px;font-weight:800;margin-bottom:8px}
+.nav{position:fixed;bottom:8px;left:10px;right:10px;background:#1b1e2e;border-radius:20px;padding:6px;display:flex;gap:4px;border:1px solid #25293e}
+.ni{flex:1;text-align:center;padding:9px 2px;border-radius:14px;font-size:12px;font-weight:700;color:#8b92a9}
+.ni.act{background:#25293e;color:#fff}
+</style>
+</head>
+<body>
+<div id="spl"><span style="color:#fff">Loot</span><span style="color:#feca57">Star</span></div>
+
+<div class="top">
+  <b style="font-size:20px"><span style="color:#fff">Loot</span><span style="color:#feca57">Star</span></b>
+  <div style="display:flex;gap:8px;align-items:center">
+    <div class="pill">₽ <span id="b">0</span></div>
+    <button class="btn" style="width:auto;padding:6px 12px;border-radius:20px;font-size:12px" onclick="go('prof')">Профиль</button>
+  </div>
+</div>
+
+<div id="p-game" class="pg act">
+  <div class="box" style="text-align:center;background:radial-gradient(#262b47,#171a2b)">
+    <div style="font-size:12px;color:#00b894">● LIVE Ракетка</div>
+    <div style="font-size:42px;font-weight:900;margin:10px 0" id="cm">1.00×</div>
+    <div style="font-size:48px">🐮🚀</div>
+  </div>
+  <div class="box">
+    <input class="inp" type="number" id="cb" value="50">
+    <button class="btn" id="cbtn" onclick="crash()">Сделать ставку</button>
+  </div>
+  <div class="box">
+    <b>⚡ Апгрейд (×2 | Шанс 47.5%)</b>
+    <input class="inp" type="number" id="ub" value="50" style="margin-top:8px">
+    <button class="btn" onclick="upg()">▲ Улучшить</button>
+  </div>
+</div>
+
+<div id="p-case" class="pg">
+  <div class="grid">
+    <div class="box" style="text-align:center"><div style="font-size:42px">🎁</div><b>Подарок дня</b><br><br><button class="btn" onclick="op(0,15,90)">Бесплатно</button></div>
+    <div class="box" style="text-align:center"><div style="font-size:42px">⛄</div><b>Снеговики</b><br><br><button class="btn" onclick="op(55,30,220)">55 ₽</button></div>
+    <div class="box" style="text-align:center"><div style="font-size:42px">🎄</div><b>Ёлка VIP</b><br><br><button class="btn" onclick="op(360,200,1200)">360 ₽</button></div>
+    <div class="box" style="text-align:center"><div style="font-size:42px">👸</div><b>Королева</b><br><br><button class="btn" onclick="op(480,300,2500)">480 ₽</button></div>
+  </div>
+</div>
+
+<div id="p-bon" class="pg">
+  <div class="box"><b>🎁 Ежедневный бонус (+100 ₽)</b><br><br><button class="btn" onclick="dly()">Забрать</button></div>
+  <div class="box"><b>📢 Подписка на канал (+150 ₽)</b><br><br><button class="btn" onclick="tsk()">Проверить</button></div>
+</div>
+
+<div id="p-prof" class="pg">
+  <div class="box" style="text-align:center">
+    <div style="color:#8b92a9;font-size:13px">Ваш баланс</div>
+    <div style="font-size:32px;font-weight:900;margin:6px 0"><span id="pb">0</span> ₽</div>
+    <button class="btn" onclick="msg('Для пополнения подключите сервер бота')">Пополнить</button>
+  </div>
+  <div class="box">
+    <b>Промокод (введи START)</b>
+    <input class="inp" id="pi" placeholder="Код" style="margin-top:8px">
+    <button class="btn" onclick="prm()">Активировать</button>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="ni act" id="n-game" onclick="go('game')">Игры</div>
+  <div class="ni" id="n-case" onclick="go('case')">Кейсы</div>
+  <div class="ni" id="n-bon" onclick="go('bon')">Бонусы</div>
+  <div class="ni" id="n-prof" onclick="go('prof')">Профиль</div>
+</div>
+
+<script>
+var s=document.createElement('script');s.src='https://telegram.org'+'/js/telegram-web-app.js';document.head.appendChild(s);
+var d=JSON.parse(localStorage.getItem('ls5'))||{b:0,d:0,t:0,p:0};
+function msg(t){if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.showAlert)Telegram.WebApp.showAlert(t);else alert(t)}
+function sv(){localStorage.setItem('ls5',JSON.stringify(d));document.getElementById('b').innerText=d.b;document.getElementById('pb').innerText=d.b}
+function go(p){document.querySelectorAll('.pg,.ni').forEach(e=>e.classList.remove('act'));document.getElementById('p-'+p).classList.add('act');document.getElementById('n-'+p).classList.add('act')}
+var r=0,tm,m=1,bt=0,pt=1;
+function crash(){
+  var btn=document.getElementById('cbtn'),el=document.getElementById('cm');
+  if(!r){var v=+document.getElementById('cb').value;if(v<=0||d.b<v)return msg('Мало ₽! Введи промокод START в Профиле');d.b-=v;bt=v;sv();r=1;m=1;pt=Math.random()<.2?1:1+Math.random()*4;el.style.color='#fff';tm=setInterval(()=>{m+=.04*m;el.innerText=m.toFixed(2)+'×';btn.innerText='Забрать '+Math.floor(bt*m)+' ₽';if(m>=pt){clearInterval(tm);r=0;el.style.color='#ff7675';btn.innerText='Сделать ставку'}},90)}
+  else{clearInterval(tm);r=0;var w=Math.floor(bt*m);d.b+=w;el.style.color='#00b894';btn.innerText='Сделать ставку';sv();msg('Забрали '+w+' ₽!')}
+}
+function upg(){var v=+document.getElementById('ub').value;if(v<=0||d.b<v)return msg('Мало ₽!');d.b-=v;if(Math.random()<=.475){d.b+=v*2;msg('✅ Успех! +'+(v*2)+' ₽')}else msg('❌ Неудача!');sv()}
+function op(p,mn,mx){if(d.b<p)return msg('Мало ₽!');d.b-=p;var w=Math.floor(Math.random()*(mx-mn))+mn;d.b+=w;sv();msg('🎉 Выпало '+w+' ₽!')}
+function dly(){var n=Date.now()/1e3;if(n-d.d<86400)return msg('Уже забрали сегодня!');d.d=n;d.b+=100;sv();msg('+100 ₽!')}
+function tsk(){if(d.t)return msg('Уже выполнено!');d.t=1;d.b+=150;sv();msg('+150 ₽!')}
+function prm(){if(document.getElementById('pi').value.trim().toUpperCase()==='START'&&!d.p){d.p=1;d.b+=200;sv();msg('+200 ₽!')}else msg('Неверный или использованный код')}
+window.onload=()=>{if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}sv();setTimeout(()=>{var x=document.getElementById('spl');x.style.opacity='0';setTimeout(()=>x.remove(),400)},1200)};
+</script>
+</body>
+</html>
