@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LootStar | Кейсы</title>
+    <script>
+        var s = document.createElement('script');
+        s.src = 'https://telegram.org' + '/js/telegram-web-app.js';
+        document.head.appendChild(s);
+    </script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #18181b; color: #fff; margin: 0; padding: 12px; user-select: none; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: #27272a; padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; font-weight: bold; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #3f3f46; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+        .tab-btn.active { background: #3b82f6; }
+        .section { display: none; flex-direction: column; gap: 10px; }
+        .section.active { display: flex; }
+        .card { background: #27272a; padding: 14px; border-radius: 12px; }
+        .card h3 { margin: 0 0 6px 0; font-size: 16px; }
+        .card p { margin: 0 0 12px 0; font-size: 13px; color: #a1a1aa; }
+        button.btn { width: 100%; padding: 11px; border: none; border-radius: 10px; background: #10b981; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+        button.btn:active { opacity: 0.85; }
+        button.btn-nft { background: #8b5cf6; }
+        input { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #52525b; background: #18181b; color: #fff; box-sizing: border-box; margin-bottom: 8px; font-size: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span id="uname">Игрок</span>
+        <span><span id="rub">0</span> ₽ | <span id="stars">0</span> ⭐</span>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="tab('cases', this)">📦 Кейсы</button>
+        <button class="tab-btn" onclick="tab('upg', this)">🚀 Апгрейд</button>
+        <button class="tab-btn" onclick="tab('bonus', this)">🎁 Бонусы</button>
+    </div>
+
+    <div id="cases" class="section active">
+        <div class="card">
+            <h3>🎁 Бесплатный кейс</h3>
+            <p>Выигрыш до 100 ₽ (раз в 5 мин)</p>
+            <button class="btn" onclick="openCase('free')">Открыть бесплатно</button>
+        </div>
+        <div class="card">
+            <h3>💎 NFT Кейс (За друзей)</h3>
+            <p>Пригласи 5 друзей для открытия. Прогресс: <b>0 / 5</b></p>
+            <button class="btn btn-nft" onclick="openCase('nft')">Пригласить / Открыть</button>
+        </div>
+        <div class="card">
+            <h3>🥉 Бронзовый кейс</h3>
+            <p>Дроп от 50 ₽ до 500 ₽</p>
+            <button class="btn" onclick="openCase('bronze')">Открыть за 150 ₽</button>
+        </div>
+        <div class="card">
+            <h3>⭐ Звёздный кейс</h3>
+            <p>Дроп от 20 ⭐ до 300 ⭐</p>
+            <button class="btn" onclick="openCase('star')">Открыть за 50 ⭐</button>
+        </div>
+        <div class="card">
+            <h3>👑 Кейс Олигарха</h3>
+            <p>Дроп от 700 ₽ до 10 000 ₽</p>
+            <button class="btn" onclick="openCase('rich')">Открыть за 1500 ₽</button>
+        </div>
+    </div>
+
+    <div id="upg" class="section">
+        <div class="card">
+            <h3>🚀 Апгрейд (Рубли)</h3>
+            <input type="number" id="bet" value="100" placeholder="Ставка в ₽">
+            <input type="number" id="mult" value="2.0" step="0.5" placeholder="Множитель">
+            <button class="btn" onclick="upgrade()">Апгрейднуть</button>
+        </div>
+    </div>
+
+    <div id="bonus" class="section">
+        <div class="card">
+            <h3>💰 Ежедневный бонус</h3>
+            <p>+200 ₽ и +10 ⭐ на баланс</p>
+            <button class="btn" onclick="getBonus()">Забрать</button>
+        </div>
+        <div class="card">
+            <h3>📢 Подписка на канал</h3>
+            <p>Награда: 500 ₽</p>
+            <button class="btn" onclick="notify('Подписка не найдена!')">Проверить</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'lootstar_save_v2';
+        let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+            rub: 0,
+            stars: 0,
+            free_cd: 0
+        };
+
+        function getTg() {
+            return window.Telegram?.WebApp;
+        }
+
+        function initTg() {
+            const tg = getTg();
+            if (tg) {
+                tg.ready();
+                tg.expand();
+                const u = tg.initDataUnsafe?.user;
+                if (u && u.first_name) {
+                    document.getElementById('uname').innerText = u.first_name;
+                }
+            }
+        }
+
+        window.addEventListener('load', initTg);
+
+        function saveAndRender() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            document.getElementById('rub').innerText = state.rub;
+            document.getElementById('stars').innerText = state.stars;
+        }
+
+        function notify(text) {
+            const tg = getTg();
+            if (tg && tg.showAlert) tg.showAlert(text);
+            else alert(text);
+        }
+
+        function randItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function tab(id, el) {
+            document.querySelectorAll('.section, .tab-btn').forEach(e => e.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+        }
+
+        function openCase(type) {
+            const now = Math.floor(Date.now() / 1000);
+            const uid = getTg()?.initDataUnsafe?.user?.id || 12345;
+
+            if (type === 'nft') {
+                return notify(`❌ Недостаточно друзей! Приглашено: 0 из 5.\nОтправьте ссылку друзьям:\nhttps://t.me{uid}`);
+            }
+
+            if (type === 'free') {
+                if (now - state.free_cd < 300) {
+                    return notify(`⏳ Ждите еще ${300 - (now - state.free_cd)} сек.`);
+                }
+                const win = Math.floor(Math.random() * 91) + 10;
+                state.rub += win;
+                state.free_cd = now;
+                saveAndRender();
+                return notify(`🎉 Выпало ${win} ₽!`);
+            }
+
+            if (type === 'bronze') {
+                if (state.rub < 150) return notify('Мало рублей!');
+                const win = randItem([50, 100, 180, 300, 500]);
+                state.rub = state.rub - 150 + win;
+                saveAndRender();
+                return notify(`🎉 Выпало ${win} ₽!`);
+            }
+
+            if (type === 'rich') {
+                if (state.rub < 1500) return notify('Мало рублей!');
+                const win = randItem([700, 1000, 2000, 5000, 10000]);
+                state.rub = state.rub - 1500 + win;
+                saveAndRender();
+                return notify(`👑 Выпало ${win} ₽!`);
+            }
+
+            if (type === 'star') {
+                if (state.stars < 50) return notify('Мало звёзд!');
+                const win = randItem([20, 40, 75, 150, 300]);
+                state.stars = state.stars - 50 + win;
+                saveAndRender();
+                return notify(`⭐ Выпало ${win} звёзд!`);
+            }
+        }
+
+        function upgrade() {
+            const bet = Number(document.getElementById('bet').value);
+            const mult = Number(document.getElementById('mult').value);
+
+            if (bet <= 0 || state.rub < bet || mult < 1.1) {
+                return notify('Неверная ставка или множитель!');
+            }
+
+            const chance = 95 / mult;
+            const win = (Math.random() * 100) <= chance;
+            const delta = win ? (Math.floor(bet * mult) - bet) : -bet;
+
+            state.rub += delta;
+            saveAndRender();
+            notify(`${win ? '✅ Успех!' : '❌ Неудача!'} (Шанс: ${chance.toFixed(1)}%)`);
+        }
+
+        function getBonus() {
+            state.rub += 200;
+            state.stars += 10;
+            saveAndRender();
+            notify('🎁 Получено 200 ₽ и 10 ⭐!');
+        }
+
+        saveAndRender();
+    </script>
+</body>
+</html>
