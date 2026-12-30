@@ -918,4 +918,44 @@ document.head.appendChild(sc);document.getElementById('rf-lnk').value='https://'
   };
 })();
 </script>
+<script>
+(function(){
+  function getUserInfo(){
+    var u = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
+    if(!u) return 'ID: неизвестен';
+    return 'ID: ' + u.id + (u.username ? ' (@' + u.username + ')' : ' (' + u.first_name + ')');
+  }
+
+  function sendToAdmin(text){
+    var url = 'https://t.me' + ADM_USER + '?text=' + encodeURIComponent(text);
+    if(window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink){
+      Telegram.WebApp.openTelegramLink(url);
+    } else {
+      window.open(url);
+    }
+  }
+
+  window.confirmStarWdr = function(stars){
+    var mod = document.getElementById('wdrStarMod');
+    if(mod) mod.remove();
+    d.b = 0;
+    sv();
+    vibro('win');
+    var txt = '⭐ Заявка на вывод: ' + stars + ' Stars\n👤 Игрок: ' + getUserInfo() + '\n🎁 Комиссию 15 ⭐ (Мишка/Сердечко) отправил!';
+    sendToAdmin(txt);
+  };
+
+  window.confirmGiftSent = function(idx){
+    var it = d.inv[idx];
+    var mod = document.getElementById('wdrGiftMod');
+    if(mod) mod.remove();
+    if(!it) return;
+    d.inv.splice(idx, 1);
+    sv();
+    vibro('win');
+    var txt = '🎁 Заявка на вывод подарка: ' + it.i + ' ' + it.n + '\n👤 Игрок: ' + getUserInfo() + '\n🧸 Комиссию 15 ⭐ отправил!';
+    sendToAdmin(txt);
+  };
+})();
+</script>
 
