@@ -748,4 +748,72 @@ document.head.appendChild(sc);document.getElementById('rf-lnk').value='https://'
   if(rf) rf.value = 'https://t.me/' + BOT_USER + '?start=ref_' + uid;
 })();
 </script>
+<script>
+(function(){
+  ADM_USER = 'Lootstaradmin';
+
+  window.renderInv = function(){
+    var box = document.getElementById('invList');
+    var cnt = document.getElementById('invCnt');
+    if(cnt) cnt.innerText = d.inv.length + ' шт.';
+    if(!box) return;
+    if(!d.inv.length){
+      box.innerHTML = 'Пока пусто — выигрывайте подарки в Кейсах или Апгрейде!';
+      return;
+    }
+    box.innerHTML = '<div class="grid">' + d.inv.map(function(it, idx){
+      return '<div class="sopt' + (it.t === 'nft' ? ' nft' : '') + '">' +
+        '<div style="font-size:26px">' + it.i + '</div>' +
+        '<b style="font-size:12px">' + it.n + '</b>' +
+        '<div style="font-size:11px;color:#00e676;margin:2px 0 6px">' + fStr(it.p) + '</div>' +
+        '<div class="row" style="gap:4px">' +
+          '<button class="btn btn-grn" style="padding:6px 4px;font-size:11px" onclick="sellInv(' + idx + ')">Продать</button>' +
+          '<button class="btn" style="padding:6px 4px;font-size:11px" onclick="withdrawGift(' + idx + ')">Вывести 15⭐</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  };
+
+  window.withdrawGift = function(idx){
+    var it = d.inv[idx];
+    if(!it) return;
+    var oldMod = document.getElementById('wdrGiftMod');
+    if(oldMod) oldMod.remove();
+
+    var mod = document.createElement('div');
+    mod.id = 'wdrGiftMod';
+    mod.className = 'mod open';
+    mod.onclick = function(e){ if(e.target === mod) mod.remove(); };
+    mod.innerHTML = '<div class="mbox" style="text-align:center">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<b style="font-size:17px">Вывод подарка</b>' +
+        '<span style="font-size:20px;color:#8b92a9;cursor:pointer" onclick="document.getElementById(\'wdrGiftMod\').remove()">✕</span>' +
+      '</div>' +
+      '<div style="font-size:42px;margin:6px 0">' + it.i + '</div>' +
+      '<b style="font-size:15px">' + it.n + ' (' + fStr(it.p) + ')</b>' +
+      '<div style="background:#111525;border:1px solid rgba(254,202,87,.35);border-radius:14px;padding:12px;margin:12px 0;font-size:12px;line-height:1.45">' +
+        '<span style="color:#ff7675;font-weight:800">Оплата внутренним балансом недоступна.</span><br><br>' +
+        'Чтобы получить приз, отправьте подарок <b>🧸 Мишка</b> или <b>❤️ Сердечко</b> (15 ⭐) на аккаунт <b>@' + ADM_USER + '</b> и напишите ему название вашего подарка.' +
+      '</div>' +
+      '<button class="btn" style="margin-bottom:8px" onclick="adm()">Отправить 15 ⭐ на @' + ADM_USER + '</button>' +
+      '<button class="btn btn-dark" style="font-size:12px;padding:10px" onclick="confirmGiftSent(' + idx + ')">Я уже отправил подарок</button>' +
+    '</div>';
+    document.body.appendChild(mod);
+  };
+
+  window.confirmGiftSent = function(idx){
+    var it = d.inv[idx];
+    var mod = document.getElementById('wdrGiftMod');
+    if(mod) mod.remove();
+    if(!it) return;
+    d.inv.splice(idx, 1);
+    sv();
+    vibro('win');
+    msg('Заявка принята! Напишите @' + ADM_USER + ' для получения ' + it.i + ' ' + it.n);
+    adm();
+  };
+
+  sv();
+})();
+</script>
 
