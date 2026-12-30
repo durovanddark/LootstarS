@@ -958,4 +958,90 @@ document.head.appendChild(sc);document.getElementById('rf-lnk').value='https://'
   };
 })();
 </script>
+<script>
+(function(){
+  var ADMIN_ID = 8404538442;
+  BOT_USER = 'LootStarcasbot';
+  ADM_USER = 'Lootstaradmin';
+
+  function getUserInfo(){
+    var u = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
+    if(!u) return 'ID: неизвестен';
+    return 'ID: ' + u.id + (u.username ? ' (@' + u.username + ')' : ' (' + u.first_name + ')');
+  }
+
+  function sendToAdmin(text){
+    var url = 'https://t.me' + ADM_USER + '?text=' + encodeURIComponent(text);
+    if(window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink){
+      Telegram.WebApp.openTelegramLink(url);
+    } else {
+      window.open(url);
+    }
+  }
+
+  window.confirmStarWdr = function(stars){
+    var mod = document.getElementById('wdrStarMod');
+    if(mod) mod.remove();
+    d.b = 0; sv(); vibro('win');
+    sendToAdmin('⭐ Заявка на вывод: ' + stars + ' Stars\n👤 Игрок: ' + getUserInfo() + '\n🎁 Комиссию 15 ⭐ (Мишка/Сердечко) отправил!');
+  };
+
+  window.confirmGiftSent = function(idx){
+    var it = d.inv[idx];
+    var mod = document.getElementById('wdrGiftMod');
+    if(mod) mod.remove();
+    if(!it) return;
+    d.inv.splice(idx, 1); sv(); vibro('win');
+    sendToAdmin('🎁 Заявка на вывод подарка: ' + it.i + ' ' + it.n + '\n👤 Игрок: ' + getUserInfo() + '\n🧸 Комиссию 15 ⭐ отправил!');
+  };
+
+  var taps = 0, tapTm;
+  var logo = document.querySelector('.logo');
+  if(logo){
+    logo.style.cursor = 'pointer';
+    logo.onclick = function(){
+      taps++;
+      clearTimeout(tapTm);
+      tapTm = setTimeout(function(){ taps = 0; }, 1500);
+      if(taps >= 5){ taps = 0; openAdmPanel(); }
+    };
+  }
+
+  window.openAdmPanel = function(){
+    var u = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
+    var uid = u ? Number(u.id) : 0;
+    if(uid !== ADMIN_ID) return;
+
+    var old = document.getElementById('admPanelMod');
+    if(old) old.remove();
+
+    var mod = document.createElement('div');
+    mod.id = 'admPanelMod';
+    mod.className = 'mod open';
+    mod.onclick = function(e){ if(e.target === mod) mod.remove(); };
+    mod.innerHTML = '<div class="mbox">' +
+      '<div class="brow" style="margin-bottom:10px">' +
+        '<b style="font-size:18px;color:#feca57">👑 Админ-панель LootStar</b>' +
+        '<span style="font-size:20px;color:#8b92a9;cursor:pointer" onclick="document.getElementById(\'admPanelMod\').remove()">✕</span>' +
+      '</div>' +
+      '<div style="font-size:12px;color:#00e676;margin-bottom:10px">Доступ подтверждён (ID: <b>' + uid + '</b>)</div>' +
+      '<div style="font-size:12px;font-weight:800;margin-bottom:6px">💰 Управление балансом:</div>' +
+      '<div class="row" style="margin-bottom:12px">' +
+        '<button class="btn btn-grn" style="padding:9px;font-size:12px" onclick="d.b+=100;sv();vibro(\'win\')">+100 ₽</button>' +
+        '<button class="btn btn-grn" style="padding:9px;font-size:12px" onclick="d.b+=1000;sv();vibro(\'win\')">+1000 ₽</button>' +
+        '<button class="btn btn-red" style="padding:9px;font-size:12px" onclick="d.b=0;sv();vibro(\'lose\')">Обнулить</button>' +
+      '</div>' +
+      '<div style="font-size:12px;font-weight:800;margin-bottom:6px">🎁 Выдать подарок в инвентарь:</div>' +
+      '<div class="row" style="margin-bottom:12px">' +
+        '<button class="btn btn-dark" style="padding:8px;font-size:11px" onclick="d.inv.push({t:\'reg\',n:\'Роза\',p:34,i:\'🌹\'});sv();msg(\'Выдана Роза\')">🌹 Роза</button>' +
+        '<button class="btn btn-dark" style="padding:8px;font-size:11px" onclick="d.inv.push({t:\'nft\',n:\'Шляпа NFT\',p:350,i:\'🎩\'});sv();msg(\'Выдана Шляпа NFT\')">🎩 NFT</button>' +
+        '<button class="btn btn-dark" style="padding:8px;font-size:11px" onclick="d.inv.push({t:\'nft\',n:\'Кольцо NFT\',p:1500,i:\'💍\'});sv();msg(\'Выдано Кольцо NFT\')">💍 Топ NFT</button>' +
+      '</div>' +
+      '<button class="btn" style="padding:10px;font-size:12px;margin-bottom:10px" onclick="d.dc=0;d.tc=0;d.fc=0;d.advLast=0;sv();msg(\'Все таймеры сброшены!\')">🔄 Сбросить таймеры (24ч / 3д)</button>' +
+      '<button class="btn btn-red" style="padding:10px;font-size:12px" onclick="d.b=0;d.inv=[];d.sa=0;d.ls=0;d.adv={};sv();msg(\'Профиль полностью очищен!\')">🗑️ Полный сброс профиля</button>' +
+    '</div>';
+    document.body.appendChild(mod);
+  };
+})();
+</script>
 
