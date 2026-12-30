@@ -589,3 +589,103 @@ document.head.appendChild(sc);document.getElementById('rf-lnk').value='https://'
 </script>
 </body>
 </html>
+<script>
+(function(){
+  var saved=JSON.parse(localStorage.getItem('ls14'))||{};
+  d.fc=+saved.fc||0;d.advStart=+saved.advStart||0;d.adv=saved.adv||{};
+
+  if(!document.getElementById('advStyle')){
+    var st=document.createElement('style');st.id='advStyle';
+    st.textContent='.adv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}.adv-day{background:#111525;border-radius:13px;padding:8px 4px;text-align:center;border:1.5px solid rgba(255,255,255,.07);cursor:pointer}.adv-day.now{border-color:#00e676;background:linear-gradient(180deg,#16332b,#111525);box-shadow:0 0 12px rgba(0,230,118,.25)}.adv-day.miss{border-color:#ff7675;background:linear-gradient(180deg,#331922,#111525)}.adv-day.done{opacity:.55;border-color:#6c5ce7}.adv-day.lock{opacity:.4;cursor:not-allowed}';
+    document.head.appendChild(st);
+  }
+
+  var bon=document.getElementById('p-bon');
+  if(bon&&!document.getElementById('advCard')){
+    var card=document.createElement('div');card.id='advCard';card.className='card';
+    card.innerHTML='<div class="brow"><b>🎄 Адвент-календарь (12 дней)</b><span style="font-size:11px;color:#feca57;font-weight:800">Пропуск: 50 ⭐</span></div><div id="advSub" style="font-size:11px;color:#8b92a9;margin-top:3px"></div><div class="adv-grid" id="advGrid"></div>';
+    bon.insertBefore(card,bon.children[1]);
+  }
+
+  window.renderAdv=function(){
+    var box=document.getElementById('advGrid'),sub=document.getElementById('advSub');
+    if(!box)return;
+    if(sub)sub.innerText='Дроп: '+fStr(8)+' – '+fStr(45)+' или 🌹 Роза (25 ⭐)';
+    var today=Math.floor(Date.now()/86400000);
+    if(!d.advStart){d.advStart=today;localStorage.setItem('ls14',JSON.stringify(d))}
+    var cur=Math.min(12,Math.max(1,today-d.advStart+1)),html='';
+    for(var day=1;day<=12;day++){
+      var cls='lock',ico='🎁',lbl='День '+day;
+      if(d.adv[day]){cls='done';ico='✅';lbl='Взято'}
+      else if(day===cur){cls='now';lbl='Открыть'}
+      else if(day<cur){cls='miss';ico='🔒';lbl='50 ⭐'}
+      html+='<div class="adv-day '+cls+'" onclick="claimAdv('+day+')"><div style="font-size:10px;color:#8b92a9;font-weight:800">День '+day+'</div><div style="font-size:22px;margin:3px 0">'+ico+'</div><div style="font-size:10px;font-weight:900;color:'+(day<cur&&!d.adv[day]?'#ff7675':'#fff')+'">'+lbl+'</div></div>';
+    }
+    box.innerHTML=html;
+  };
+
+  window.claimAdv=function(day){
+    if(roulBusy)return;
+    var today=Math.floor(Date.now()/86400000),cur=Math.min(12,Math.max(1,today-d.advStart+1));
+    if(d.adv[day])return msg('Награда за этот день уже получена!');
+    if(day>cur)return msg('Этот день ещё не наступил!');
+    if(day<cur){
+      if(d.b<67){msg('День пропущен! Пополните баланс на 50 ⭐ (67 ₽), чтобы открыть.');return openPay()}
+      d.b-=67;
+    }
+    d.adv[day]=1;sv();vibro('step');
+    if(Math.random()<0.28){
+      var g=Math.random()<0.5?{t:'reg',n:'Мишка',p:20,i:'🧸'}:{t:'reg',n:'Роза',p:33.34,i:'🌹'};
+      runRoulette('🎄 Адвент: День '+day,g,8,45,false,function(){d.inv.push(g);lastWonIdx=d.inv.length-1;sv();vibro('win')});
+    }else{
+      var w=Math.floor(Math.random()*38)+8;
+      runRoulette('🎄 Адвент: День '+day,{i:'💎',n:'Бонус',p:w},8,45,true,function(){d.b+=w;sv();vibro('win')});
+    }
+  };
+
+  window.dly=function(){
+    var n=Math.floor(Date.now()/1e3);if(n-d.dc<86400)return msg('Раз в 24ч!');d.dc=n;
+    var w=Math.floor(Math.random()*5)+1;
+    runRoulette('🎁 Подарок дня',{i:'💎',n:'Бонус',p:w},1,5,true,function(){d.b+=w;sv();vibro('win')});
+  };
+
+  window.tri=function(){
+    var n=Math.floor(Date.now()/1e3);if(n-d.tc<259200)return msg('Доступно раз в 3 дня!');d.tc=n;
+    var w=Math.floor(Math.random()*15)+1;
+    d.b+=w;sv();vibro('win');msg('💎 Бонус за 3 дня: +'+fStr(w)+'!');
+  };
+
+  window.openFreeCase=function(){
+    if(roulBusy)return;
+    var n=Math.floor(Date.now()/1e3);if(n-d.fc<86400)return msg('Бесплатный кейс доступен раз в 24 часа!');
+    d.fc=n;sv();vibro('step');
+    var rnd=Math.random(),w=rnd<0.78?Math.floor(Math.random()*5)+1:(rnd<0.96?Math.floor(Math.random()*5)+6:Math.floor(Math.random()*4)+11);
+    runRoulette('🎁 Бесплатный кейс дня',{i:'💰',n:'Бонус',p:w},1,14,true,function(){d.b+=w;sv();vibro('win')});
+  };
+
+  var oldCases=window.renderCases;
+  window.renderCases=function(){
+    if(oldCases)oldCases();
+    var grid=document.getElementById('caseGrid');if(!grid||document.getElementById('fcCard'))return;
+    var n=Math.floor(Date.now()/1e3),fl=86400-(n-d.fc);
+    grid.insertAdjacentHTML('afterbegin','<div id="fcCard" class="gcard" style="border:1.5px solid #feca57;background:linear-gradient(160deg,#2d2454,#141829)" onclick="openFreeCase()"><div style="font-size:40px;margin-bottom:6px">🆓</div><b>Кейс дня</b><div style="font-size:11px;color:#feca57;font-weight:800;margin:4px 0 8px">'+fStr(1)+' – '+fStr(14)+'</div><button id="fcBtn" class="btn btn-grn" style="padding:8px;font-size:12px"'+(fl>0?' disabled':'')+'>'+(fl>0?fmt(fl):'Открыть бесплатно')+'</button></div>');
+  };
+
+  var oldUt=window.ut;
+  window.ut=function(){
+    if(oldUt)oldUt();
+    var btn=document.getElementById('fcBtn');if(!btn)return;
+    var n=Math.floor(Date.now()/1e3),fl=86400-(n-d.fc);
+    btn.disabled=fl>0;btn.innerText=fl>0?fmt(fl):'Открыть бесплатно';
+  };
+
+  var oldSv=window.sv;
+  window.sv=function(){
+    if(oldSv)oldSv();
+    var el=document.getElementById('triSub');if(el)el.innerText='+'+fStr(1)+' – '+fStr(15)+' на баланс';
+    renderAdv();
+  };
+  sv();
+})();
+</script>
+
