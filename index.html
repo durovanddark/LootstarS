@@ -1514,4 +1514,185 @@ document.head.appendChild(sc);document.getElementById('rf-lnk').value='https://'
   bootRocket();
 })();
 </script>
+<script>
+(function(){
+  // Меняем старую надпись "+250 ₽" на "От 1 до 4 ₽"
+  document.querySelectorAll('*').forEach(function(el){
+    if(el.children.length === 0 && el.textContent && el.textContent.indexOf('+250 ₽') !== -1){
+      el.textContent = el.textContent.replace('+250 ₽', 'От 1 до 4 ₽');
+    }
+  });
+
+  var db = null;
+
+  function ensureDb(cb){
+    if (db) return cb(db);
+    if (!window.supabase) {
+      if (!document.getElementById('sbStrictLib')) {
+        var s = document.createElement('script');
+        s.id = 'sbStrictLib';
+        s.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/@supabase/supabase-js@2';
+        s.onload = function(){ ensureDb(cb); };
+        document.head.appendChild(s);
+      } else {
+        setTimeout(function(){ ensureDb(cb); }, 200);
+      }
+      return;
+    }
+    var sbUrl = 'https://' + 'vlxzvuyrvxfkdzxshnmx' + '.supabase.co';
+    var sbKey = 'sb_publishable_oXXnssK0sQQfTlmUsTqS4w_hCkmbxC9';
+    db = window.supabase.createClient(sbUrl, sbKey);
+    cb(db);
+  }
+
+  function getTgInfo(){
+    var u = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe)
+      ? window.Telegram.WebApp.initDataUnsafe.user
+      : null;
+    if (u && u.id) {
+      return { id: Number(u.id), name: u.username || u.first_name || '' };
+    }
+    return { id: 0, name: '' };
+  }
+
+  function isoToSec(iso){
+    return iso ? Math.floor(new Date(iso).getTime() / 1000) : 0;
+  }
+
+  function saveLock(){
+    localStorage.setItem('ls_tlock', JSON.stringify({dc: d.dc, fc: d.fc, tc: d.tc}));
+    if (typeof sv === 'function') sv();
+  }
+
+  // Подтягиваем актуальные таймеры игрока с сервера Supabase при входе
+  var syncTries = 0;
+  function syncFromServer(){
+    var info = getTgInfo();
+    if (!info.id) {
+      if (++syncTries < 25) return setTimeout(syncFromServer, 300);
+      return;
+    }
+    ensureDb(function(client){
+      client.rpc('init_user', { p_tg_id: info.id, p_username: info.name }).then(function(res){
+        if (res.data) {
+          d.dc = Math.max(+d.dc || 0, isoToSec(res.data.last_advent_claim));
+          d.fc = Math.max(+d.fc || 0, isoToSec(res.data.last_free_case));
+          d.tc = Math.max(+d.tc || 0, isoToSec(res.data.last_3day_bonus));
+          saveLock();
+        }
+      });
+    });
+  }
+  syncFromServer();
+
+  var lockBusy = false;
+
+  // 1. Подарок дня / Адвент — строго раз в 24 часа
+  window.dly = function(){
+    if (typeof roulBusy !== 'undefined' && roulBusy) return;
+    if (lockBusy) return;
+
+    var n = Math.floor(Date.now()/1e3);
+    if (n - d.dc < 86400) return msg('Подарок дня доступен раз в 24 часа! Осталось: ' + fmt(86400 - (n - d.dc)));
+
+    var info = getTgInfo();
+    if (!info.id) return msg('Откройте приложение через Telegram-бота!');
+
+    lockBusy = true;
+    ensureDb(function(client){
+      var w = Math.floor(Math.random()*5) + 1;
+      client.rpc('claim_advent_24h', { p_tg_id: info.id, p_reward: w }).then(function(res){
+        lockBusy = false;
+        if (res.error || !res.data) return msg('Ошибка связи с сервером, попробуйте ещё раз.');
+
+        if (!res.data.success) {
+          var nextSec = isoToSec(res.data.next_available);
+          d.dc = nextSec - 86400;
+          saveLock();
+          var left = Math.max(1, nextSec - Math.floor(Date.now()/1e3));
+          return msg('Подарок дня уже получен! Осталось: ' + fmt(left));
+        }
+
+        d.dc = Math.floor(Date.now()/1e3);
+        saveLock();
+        if (typeof vibro === 'function') vibro('step');
+        runRoulette('🎁 Подарок дня', {i:'💎', n:'Бонус', p:w}, 1, 5, true, function(){
+          d.b += w; saveLock(); if (typeof vibro === 'function') vibro('win');
+        });
+      });
+    });
+  };
+
+  // 2. Бесплатный кейс дня — строго раз в 24 часа
+  window.openFreeCase = function(){
+    if (typeof roulBusy !== 'undefined' && roulBusy) return;
+    if (lockBusy) return;
+
+    var n = Math.floor(Date.now()/1e3);
+    if (n - d.fc < 86400) return msg('Кейс дня доступен раз в 24 часа! Осталось: ' + fmt(86400 - (n - d.fc)));
+
+    var info = getTgInfo();
+    if (!info.id) return msg('Откройте приложение через Telegram-бота!');
+
+    lockBusy = true;
+    ensureDb(function(client){
+      client.rpc('check_free_case_24h', { p_tg_id: info.id }).then(function(res){
+        lockBusy = false;
+        if (res.error || !res.data) return msg('Ошибка связи с сервером, попробуйте ещё раз.');
+
+        if (!res.data.allowed) {
+          var nextSec = isoToSec(res.data.next_available);
+          d.fc = nextSec - 86400;
+          saveLock();
+          var left = Math.max(1, nextSec - Math.floor(Date.now()/1e3));
+          return msg('Кейс дня уже открыт! Осталось: ' + fmt(left));
+        }
+
+        d.fc = Math.floor(Date.now()/1e3);
+        saveLock();
+        if (typeof vibro === 'function') vibro('step');
+        var rnd = Math.random();
+        var w = rnd < 0.98 ? (Math.floor(Math.random()*5) + 1) : (Math.floor(Math.random()*10) + 6);
+        runRoulette('🎁 Бесплатный кейс дня', {i:'💰', n:'Бонус', p:w}, 1, 15, true, function(){
+          d.b += w; saveLock(); if (typeof vibro === 'function') vibro('win');
+        });
+      });
+    });
+  };
+
+  // 3. Бонус раз в 3 дня (1–4₽) — строго раз в 72 часа
+  window.tri = function(){
+    if (lockBusy) return;
+
+    var n = Math.floor(Date.now()/1e3);
+    if (n - d.tc < 259200) return msg('Доступно раз в 3 дня! Осталось: ' + fmt(259200 - (n - d.tc)));
+
+    var info = getTgInfo();
+    if (!info.id) return msg('Откройте приложение через Telegram-бота!');
+
+    lockBusy = true;
+    ensureDb(function(client){
+      client.rpc('claim_bonus_3d', { p_tg_id: info.id }).then(function(res){
+        lockBusy = false;
+        if (res.error || !res.data) return msg('Ошибка связи с сервером, попробуйте ещё раз.');
+
+        if (!res.data.success) {
+          var nextSec = isoToSec(res.data.next_available);
+          d.tc = nextSec - 259200;
+          saveLock();
+          var left = Math.max(1, nextSec - Math.floor(Date.now()/1e3));
+          return msg('Доступно раз в 3 дня! Осталось: ' + fmt(left));
+        }
+
+        var w = Number(res.data.prize) || 1;
+        d.tc = Math.floor(Date.now()/1e3);
+        d.b += w;
+        saveLock();
+        if (typeof vibro === 'function') vibro('win');
+        msg('💎 Бонус за 3 дня: +' + (typeof fStr === 'function' ? fStr(w) : w + ' ₽') + '!');
+      });
+    });
+  };
+})();
+</script>
 
