@@ -1342,4 +1342,176 @@ document.head.appendChild(sc);document.getElementById('rf-lnk').value='https://'
   startRocketLive();
 })();
 </script>
+<script>
+(function(){
+  function bootRocket(){
+    if (!window.supabase) {
+      if (!document.getElementById('sbLibScript')) {
+        var s = document.createElement('script');
+        s.id = 'sbLibScript';
+        s.src = 'https://jsdelivr.net';
+        s.onload = bootRocket;
+        document.head.appendChild(s);
+      } else {
+        setTimeout(bootRocket, 300);
+      }
+      return;
+    }
+
+    var sbUrl = 'https://' + 'vlxzvuyrvxfkdzxshnmx' + '.supabase.co';
+    var sbKey = 'sb_publishable_oXXnssK0sQQfTlmUsTqS4w_hCkmbxC9';
+    var db = window.supabase.createClient(sbUrl, sbKey);
+
+    var tgUser = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe)
+      ? window.Telegram.WebApp.initDataUnsafe.user
+      : null;
+    var tgId = tgUser ? Number(tgUser.id) : Math.floor(Math.random() * 900000 + 100000);
+    var tgName = tgUser
+      ? (tgUser.username ? '@' + tgUser.username : (tgUser.first_name || 'Игрок'))
+      : 'Игрок #' + String(tgId).slice(-4);
+
+    var betBtn = null;
+    document.querySelectorAll('button').forEach(function(b){
+      if (b.textContent && b.textContent.indexOf('Сделать ставку') !== -1) betBtn = b;
+    });
+    if (!betBtn) return setTimeout(bootRocket, 500);
+
+    // Удаляем прошлый блок, если он успел создаться
+    var oldBox = document.getElementById('rocketLiveBetsBox');
+    if (oldBox) oldBox.remove();
+    if (document.getElementById('rocketLiveBetsBoxV2')) return;
+
+    var gameBox = betBtn.parentElement;
+    var betInput = gameBox.querySelector('input') || document.querySelector('input[type="number"]');
+
+    var listWrap = document.createElement('div');
+    listWrap.id = 'rocketLiveBetsBoxV2';
+    listWrap.style.cssText = 'margin-top:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:12px;';
+    listWrap.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;opacity:0.85;">' +
+        '<span>🚀 Ставки в раунде</span>' +
+        '<span id="rocketBetsCountV2">0 игрок.</span>' +
+      '</div>' +
+      '<div id="rocketBetsListV2" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;">' +
+        '<div style="text-align:center;font-size:12px;opacity:0.5;padding:10px 0;">Пока никто не поставил</div>' +
+      '</div>';
+    gameBox.appendChild(listWrap);
+
+    var betsMap = {};
+    var myActiveBetId = null;
+    var lastMult = 1.00;
+
+    function getCurrentMult(){
+      var mult = 1.00;
+      document.querySelectorAll('*').forEach(function(el){
+        if (el.children.length === 0 && el.textContent && el.textContent.indexOf('×') !== -1) {
+          var m = el.textContent.match(/(\d+\.\d+)\s*×/);
+          if (m) mult = parseFloat(m[1]);
+        }
+      });
+      return mult;
+    }
+
+    function getCurrency(){
+      if (typeof d !== 'undefined' && d.cur) {
+        return d.cur === 'stars' ? '⭐' : '₽';
+      }
+      return '⭐';
+    }
+
+    function renderBets(){
+      var listEl = document.getElementById('rocketBetsListV2');
+      var countEl = document.getElementById('rocketBetsCountV2');
+      if (!listEl) return;
+
+      var now = Date.now();
+      var items = Object.values(betsMap).filter(function(item){
+        return (now - new Date(item.created_at).getTime()) < 60000;
+      }).sort(function(a, b){ return b.id - a.id; });
+
+      countEl.textContent = items.length + ' игрок.';
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center;font-size:12px;opacity:0.5;padding:10px 0;">Пока никто не поставил</div>';
+        return;
+      }
+
+      listEl.innerHTML = items.map(function(item){
+        var badge = '<span style="color:#fbbf24;font-size:12px;">Летит...</span>';
+        var rowBg = 'rgba(255,255,255,0.04)';
+        if (item.status === 'won') {
+          var winSum = (Number(item.bet_amount) * Number(item.cashout_mult || 1)).toFixed(0);
+          badge = '<span style="color:#4ade80;font-weight:700;font-size:12px;">×' + Number(item.cashout_mult).toFixed(2) + ' (+' + winSum + ' ' + item.currency + ')</span>';
+          rowBg = 'rgba(74,222,128,0.10)';
+        } else if (item.status === 'lost') {
+          badge = '<span style="color:#f87171;font-size:12px;">💥 Сгорел</span>';
+          rowBg = 'rgba(248,113,113,0.08)';
+        }
+
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:' + rowBg + ';font-size:13px;">' +
+          '<div style="font-weight:600;">' + item.username + ' <span style="opacity:0.7;font-weight:400;">• ' + item.bet_amount + ' ' + item.currency + '</span></div>' +
+          '<div>' + badge + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    var sinceISO = new Date(Date.now() - 60000).toISOString();
+    db.from('rocket_bets').select('*').gte('created_at', sinceISO).order('id', { ascending: false }).limit(25)
+      .then(function(res){
+        if (res.data) {
+          res.data.forEach(function(row){ betsMap[row.id] = row; });
+          renderBets();
+        }
+      });
+
+    db.channel('rocket-live-v2')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rocket_bets' }, function(payload){
+        if (payload.new && payload.new.id) {
+          betsMap[payload.new.id] = payload.new;
+          renderBets();
+        }
+      })
+      .subscribe();
+
+    betBtn.addEventListener('click', function(){
+      var txt = betBtn.textContent || '';
+      if (txt.indexOf('Сделать ставку') !== -1) {
+        var amount = betInput ? (parseFloat(betInput.value) || 20) : 20;
+        var cur = getCurrency();
+        db.from('rocket_bets').insert({
+          tg_id: tgId,
+          username: tgName,
+          bet_amount: amount,
+          currency: cur,
+          status: 'playing'
+        }).select().single().then(function(res){
+          if (res.data) {
+            myActiveBetId = res.data.id;
+            betsMap[res.data.id] = res.data;
+            renderBets();
+          }
+        });
+      } else if (txt.indexOf('Забрать') !== -1 && myActiveBetId) {
+        var mult = getCurrentMult();
+        var betId = myActiveBetId;
+        myActiveBetId = null;
+        db.from('rocket_bets').update({ status: 'won', cashout_mult: mult }).eq('id', betId);
+      }
+    }, true);
+
+    setInterval(function(){
+      var curMult = getCurrentMult();
+      var txt = betBtn.textContent || '';
+      if (myActiveBetId && txt.indexOf('Сделать ставку') !== -1 && lastMult > 1.01) {
+        var lostId = myActiveBetId;
+        myActiveBetId = null;
+        db.from('rocket_bets').update({ status: 'lost' }).eq('id', lostId);
+      }
+      lastMult = curMult;
+    }, 400);
+  }
+
+  bootRocket();
+})();
+</script>
 
