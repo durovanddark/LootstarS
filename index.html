@@ -816,4 +816,106 @@ document.head.appendChild(sc);document.getElementById('rf-lnk').value='https://'
   sv();
 })();
 </script>
+<script>
+(function(){
+  var saved = JSON.parse(localStorage.getItem('ls14')) || {};
+  d.advLast = +saved.advLast || 0;
+
+  var prevClaim = window.claimAdv;
+  window.claimAdv = function(day){
+    if(roulBusy) return;
+    var n = Math.floor(Date.now()/1e3);
+    var today = Math.floor(Date.now()/86400000);
+    var cur = Math.min(12, Math.max(1, today - d.advStart + 1));
+
+    if(d.adv[day]) return msg('Награда за этот день уже получена!');
+    if(day > cur) return msg('Этот день ещё не наступил!');
+
+    if(day === cur && (n - d.advLast < 86400)){
+      return msg('Следующий бесплатный день будет доступен через ' + fmt(86400 - (n - d.advLast)));
+    }
+
+    if(day === cur) d.advLast = n;
+    if(prevClaim) prevClaim(day);
+  };
+
+  var prevRenderAdv = window.renderAdv;
+  window.renderAdv = function(){
+    if(prevRenderAdv) prevRenderAdv();
+    var box = document.getElementById('advGrid');
+    if(!box) return;
+    var n = Math.floor(Date.now()/1e3);
+    var left = 86400 - (n - d.advLast);
+    var nowEl = box.querySelector('.adv-day.now div:last-child');
+    if(nowEl && left > 0){
+      nowEl.innerText = fmt(left);
+      nowEl.style.color = '#feca57';
+    }
+  };
+
+  var prevUt = window.ut;
+  window.ut = function(){
+    if(prevUt) prevUt();
+    var box = document.getElementById('advGrid');
+    if(!box) return;
+    var n = Math.floor(Date.now()/1e3);
+    var left = 86400 - (n - d.advLast);
+    var nowEl = box.querySelector('.adv-day.now div:last-child');
+    if(nowEl){
+      if(left > 0){
+        nowEl.innerText = fmt(left);
+        nowEl.style.color = '#feca57';
+      } else {
+        nowEl.innerText = 'Открыть';
+        nowEl.style.color = '#fff';
+      }
+    }
+  };
+
+  sv();
+})();
+</script>
+<script>
+(function(){
+  window.wdr = function(){
+    var stars = Math.floor(d.b * 0.75);
+    if(stars < 25){
+      return msg('Вывод доступен только в Stars (⭐)!\nМинимальная сумма: 25 ⭐ (34 ₽).\nВаш баланс: ' + stars + ' ⭐');
+    }
+    var old = document.getElementById('wdrStarMod');
+    if(old) old.remove();
+
+    var mod = document.createElement('div');
+    mod.id = 'wdrStarMod';
+    mod.className = 'mod open';
+    mod.onclick = function(e){ if(e.target === mod) mod.remove(); };
+    mod.innerHTML = '<div class="mbox" style="text-align:center">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<b style="font-size:17px">Вывод в Stars ⭐</b>' +
+        '<span style="font-size:20px;color:#8b92a9;cursor:pointer" onclick="document.getElementById(\'wdrStarMod\').remove()">✕</span>' +
+      '</div>' +
+      '<div style="font-size:40px;margin:4px 0">⭐</div>' +
+      '<b style="font-size:18px;color:#feca57">К выводу: ' + stars + ' ⭐</b>' +
+      '<div style="font-size:11px;color:#8b92a9;margin-top:2px">(Конвертация из ' + Math.floor(d.b) + ' ₽ • минимум 25 ⭐)</div>' +
+      '<div style="background:#111525;border:1px solid rgba(254,202,87,.35);border-radius:14px;padding:12px;margin:12px 0;font-size:12px;line-height:1.45">' +
+        '<span style="color:#ff7675;font-weight:800">Комиссия за вывод — 15 ⭐ (внутренним балансом не оплачивается).</span><br><br>' +
+        'Отправьте подарок <b>🧸 Мишка</b> или <b>❤️ Сердечко</b> (15 ⭐) на аккаунт <b>@' + ADM_USER + '</b>, затем подтвердите заявку ниже.' +
+      '</div>' +
+      '<button class="btn" style="margin-bottom:8px" onclick="adm()">Отправить комиссию 15 ⭐ на @' + ADM_USER + '</button>' +
+      '<button class="btn btn-grn" style="font-size:12px;padding:11px" onclick="confirmStarWdr(' + stars + ')">Я отправил 15 ⭐ • Вывести ' + stars + ' ⭐</button>' +
+    '</div>';
+    document.body.appendChild(mod);
+  };
+
+  window.confirmStarWdr = function(stars){
+    var mod = document.getElementById('wdrStarMod');
+    if(mod) mod.remove();
+    d.b = 0;
+    sv();
+    vibro('win');
+    msg('✅ Заявка на вывод ' + stars + ' ⭐ создана! Напишите @' + ADM_USER + ' для получения звёзд.');
+    adm();
+  };
+})();
+</script>
 
