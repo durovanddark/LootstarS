@@ -1695,4 +1695,48 @@ document.head.appendChild(sc);document.getElementById('rf-lnk').value='https://'
   };
 })();
 </script>
+<script>
+(function(){
+  // Отключаем старые функции вызова
+  window.dly = function(){};
+  window.openFreeCase = function(){};
+
+  var stopWords = ['Подарок дня', 'Крутить бесплатно', 'Бесплатный кейс', 'Адвент'];
+
+  function cleanOldBonuses(){
+    // 1. Удаляем по известным ID и классам, если они есть
+    ['advCard', 'advBox', 'freeCaseCard'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    });
+
+    // 2. Ищем карточки по тексту и удаляем только саму карточку
+    document.querySelectorAll('div, button, section').forEach(function(el){
+      if (!el || !el.textContent) return;
+      var txt = el.textContent.trim();
+
+      // Защита: не трогаем большие контейнеры и весь экран
+      if (txt.length > 220) return;
+
+      var matched = stopWords.some(function(word){
+        return txt.indexOf(word) !== -1;
+      });
+
+      if (matched) {
+        // Поднимаемся до самой карточки (обычно 1-2 уровня вверх от текста/кнопки)
+        var card = el;
+        while (card.parentElement && card.parentElement.textContent.trim().length < 220) {
+          card = card.parentElement;
+        }
+        card.remove();
+      }
+    });
+  }
+
+  // Запускаем сразу и при каждом переключении вкладок
+  cleanOldBonuses();
+  document.addEventListener('DOMContentLoaded', cleanOldBonuses);
+  setInterval(cleanOldBonuses, 400);
+})();
+</script>
 
